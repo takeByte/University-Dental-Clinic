@@ -20,6 +20,7 @@ const STATE = {
 const savedThemePreference = localStorage.getItem('clinic_theme');
 let themePreference = ['light', 'dark', 'system'].includes(savedThemePreference) ? savedThemePreference : 'system';
 let renderVersion = 0;
+let lastRenderedViewKey = null;
 
 function isDarkTheme() {
   return document.documentElement.dataset.theme === 'dark' ||
@@ -196,9 +197,20 @@ const ICON = {
   logout: '<path d="M10 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5M16 17l5-5-5-5M21 12H9"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/>',
   moon: '<path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5 8.5 8.5 0 1 0 20.5 14.2Z"/>',
-  pill: '<path d="M10.5 3.5a5 5 0 0 1 7 7l-7 7a5 5 0 0 1-7-7z"/><path d="M8 8l7 7"/>'
+  pill: '<path d="M10.5 3.5a5 5 0 0 1 7 7l-7 7a5 5 0 0 1-7-7z"/><path d="M8 8l7 7"/>',
+  alert: '<path d="M12 3 2.8 20h18.4L12 3Z"/><path d="M12 9v4m0 3h.01"/>',
+  student: '<path d="m2 9 10-6 10 6-10 6L2 9Z"/><path d="M6 11.5V16c3.5 2.5 8.5 2.5 12 0v-4.5M22 9v6"/>',
+  briefcase: '<rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18m-11 0v2h4v-2"/>',
+  box: '<path d="m4 7 8-4 8 4v10l-8 4-8-4V7Z"/><path d="m4 7 8 4 8-4m-8 4v10"/>',
+  arrowDown: '<path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/>',
+  list: '<path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
+  check: '<path d="m5 12 4 4L19 6"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  close: '<path d="m6 6 12 12M18 6 6 18"/>',
+  medical: '<path d="M12 3v18M3 12h18"/>'
 };
 const ic = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[n] || ''}</svg>`;
+const iconLabel = (name, label) => `<span class="icon-label">${ic(name)}<span>${esc(label)}</span></span>`;
 
 // Status pill helpers
 function apptPill(s) {
@@ -209,6 +221,7 @@ function typePill(t) {
   if (t === 'student') return `<span class="pill student">Student</span>`;
   if (t === 'faculty') return `<span class="pill personnel">Faculty</span>`;
   if (t === 'personnel') return `<span class="pill personnel">Personnel</span>`;
+  if (t === 'emergency') return `<span class="pill emergency">Emergency visitor</span>`;
   return `<span class="pill">${esc(t)}</span>`;
 }
 function sourcePill(s) {
@@ -1004,19 +1017,19 @@ async function viewPatients() {
     <div class="grid g4" style="margin-bottom:16px">
       <button type="button" class="stat ${filterIsActive('student') ? 'selected' : ''}" aria-pressed="${filterIsActive('student')}" onclick="setPatientDirectoryFilter('student')">
         <b>${studentCount}</b>
-        <span>🎓 Registered Students</span>
+        ${iconLabel('student', 'Registered Students')}
       </button>
       <button type="button" class="stat ${filterIsActive('personnel') ? 'selected' : ''}" aria-pressed="${filterIsActive('personnel')}" onclick="setPatientDirectoryFilter('personnel')">
         <b>${personnelCount}</b>
-        <span>👔 Registered Personnel</span>
+        ${iconLabel('briefcase', 'Registered Personnel')}
       </button>
       <button type="button" class="stat ${needsReviewCount ? 'alert' : ''} ${filterIsActive('unreviewed') ? 'selected' : ''}" aria-pressed="${filterIsActive('unreviewed')}" onclick="setPatientDirectoryFilter('unreviewed')">
         <b>${needsReviewCount}</b>
-        <span>⚠️ Unreviewed Histories</span>
+        ${iconLabel('alert', 'Unreviewed Histories')}
       </button>
       <button type="button" class="stat ${filterIsActive('allergy') ? 'selected' : ''}" aria-pressed="${filterIsActive('allergy')}" onclick="setPatientDirectoryFilter('allergy')">
         <b>${allergyCount}</b>
-        <span>🚨 Patients with Allergies</span>
+        ${iconLabel('medical', 'Patients with Allergies')}
       </button>
     </div>
     <div class="muted small" style="margin:-6px 0 12px">Select a card to filter the directory; select it again to clear that filter.</div>
@@ -1607,19 +1620,19 @@ async function viewInventory() {
     <div class="grid g4" style="margin-bottom:16px">
       <div class="stat">
         <b>${summary.total}</b>
-        <span>💊 Medicines Tracked</span>
+        ${iconLabel('box', 'Medicines Tracked')}
       </div>
       <button type="button" class="stat ${status === 'low' ? 'selected' : ''}" aria-pressed="${status === 'low'}" onclick="setInventoryStatus('${status === 'low' ? 'all' : 'low'}')">
         <b>${summary.low}</b>
-        <span>⚠️ Low Stock</span>
+        ${iconLabel('alert', 'Low Stock')}
       </button>
       <button type="button" class="stat ${status === 'out' ? 'selected' : ''} ${summary.out ? 'alert' : ''}" aria-pressed="${status === 'out'}" onclick="setInventoryStatus('${status === 'out' ? 'all' : 'out'}')">
         <b>${summary.out}</b>
-        <span>⛔ Out of Stock</span>
+        ${iconLabel('close', 'Out of Stock')}
       </button>
       <div class="stat">
         <b>${summary.dispensed_this_month || 0}</b>
-        <span>📤 Units Dispensed This Month</span>
+        ${iconLabel('arrowDown', 'Units Dispensed This Month')}
       </div>
     </div>
 
@@ -1677,12 +1690,7 @@ async function viewInventory() {
                 <td>${m.reorder_level}</td>
                 <td>${stockPill(m)}</td>
                 <td>
-                  <div class="actions" style="gap:6px;flex-wrap:wrap">
-                    <button class="btn sm pri" onclick="openRestockModal('${m.id}')">Restock</button>
-                    <button class="btn sm" onclick="openAdjustModal('${m.id}')">Adjust</button>
-                    <button class="btn sm" onclick="openEditMedicineModal('${m.id}')">Edit</button>
-                    <button class="btn sm danger" onclick="archiveMedicine('${m.id}')">Archive</button>
-                  </div>
+                  <button type="button" class="btn sm row-actions-trigger" onclick="openInventoryRowActions('${esc(m.id)}')" aria-haspopup="dialog" aria-label="Actions for ${esc(m.name)}">Actions <span aria-hidden="true">▾</span></button>
                 </td>
               </tr>
             `).join('') : `<tr><td colspan="${isMain ? 7 : 6}" class="empty">No medicines match this filter. Add a medicine to get started.</td></tr>`}
@@ -1756,43 +1764,45 @@ function openAddMedicineModal() {
   const isMain = isMainStaffUser();
   const defaultCampus = isMain && STATE.inv.campus !== 'all' ? STATE.inv.campus : STATE.user.campus_id;
   const html = `
-    <form class="form" onsubmit="handleCreateMedicine(event)">
+    <form class="form inventory-form" onsubmit="handleCreateMedicine(event)">
       <div class="fgrid">
         <div class="field full">
-          <label>Medicine Name *</label>
-          <input id="md_name" required placeholder="e.g. Amoxicillin">
+          <label for="md_name">Medicine Name *</label>
+          <input type="text" id="md_name" required autocomplete="off" placeholder="e.g. Amoxicillin">
         </div>
         <div class="field">
-          <label>Strength</label>
-          <input id="md_strength" placeholder="e.g. 500 mg">
+          <label for="md_strength">Strength</label>
+          <input type="text" id="md_strength" placeholder="e.g. 500 mg">
         </div>
         <div class="field">
-          <label>Form</label>
-          <input id="md_form" list="md_form_list" value="Tablet" placeholder="Tablet, Capsule, Syrup...">
+          <label for="md_form">Form</label>
+          <input type="text" id="md_form" list="md_form_list" value="Tablet" placeholder="Tablet, Capsule, Syrup...">
         </div>
         <div class="field">
-          <label>Unit</label>
-          <input id="md_unit" list="md_unit_list" value="tablet" placeholder="tablet, bottle, vial...">
+          <label for="md_unit">Stock Unit</label>
+          <input type="text" id="md_unit" list="md_unit_list" value="tablet" placeholder="tablet, bottle, vial..." oninput="updateMedicineUnitLabels(this.value)">
         </div>
         <div class="field">
-          <label>Opening Quantity</label>
-          <input type="number" id="md_qty" min="0" step="1" value="0">
+          <label for="md_qty">Opening Quantity (<span class="medicine-unit-label">tablet</span>)</label>
+          <input type="number" id="md_qty" min="0" step="1" inputmode="numeric" value="0" aria-describedby="md_qty_hint">
+          <p class="hint" id="md_qty_hint">Whole units currently in stock.</p>
         </div>
         <div class="field">
-          <label>Reorder Alert Level</label>
-          <input type="number" id="md_reorder" min="0" step="1" value="0">
+          <label for="md_reorder">Reorder Alert Level (<span class="medicine-unit-label">tablet</span>)</label>
+          <input type="number" id="md_reorder" min="0" step="1" inputmode="numeric" value="0" aria-describedby="md_reorder_hint">
+          <p class="hint" id="md_reorder_hint">Alert when stock reaches this quantity.</p>
         </div>
         ${isMain ? `
           <div class="field">
-            <label>Campus *</label>
+            <label for="md_campus">Campus *</label>
             <select class="in" id="md_campus">
               ${CAMPUS_OPTIONS.map(c => `<option value="${c.id}" ${c.id === defaultCampus ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}
             </select>
           </div>
         ` : ''}
         <div class="field full">
-          <label>Notes</label>
-          <input id="md_notes" placeholder="Storage instructions, brand, or remarks">
+          <label for="md_notes">Notes</label>
+          <textarea id="md_notes" rows="3" maxlength="1000" placeholder="Storage instructions, brand, or remarks"></textarea>
         </div>
       </div>
       <p class="muted small" style="margin-top:8px">
@@ -1837,43 +1847,65 @@ function findInventoryItem(id) {
   return (STATE.invList || []).find(m => m.id === id);
 }
 
+function openInventoryRowActions(id) {
+  const m = findInventoryItem(id);
+  if (!m) return toast('Medicine not found. Refresh the page.', true);
+  const idArg = esc(m.id);
+  const actions = [
+    { label: 'Restock', action: `openRestockModal('${idArg}')`, primary: true },
+    { label: 'Adjust stock count', action: `openAdjustModal('${idArg}')` },
+    { label: 'Edit medicine details', action: `openEditMedicineModal('${idArg}')` },
+    { label: 'Archive medicine', action: `archiveMedicine('${idArg}')`, danger: true }
+  ];
+  const options = actions.map(item => `
+    <button type="button" class="btn row-action-option${item.primary ? ' pri' : ''}${item.danger ? ' danger' : ''}" onclick="closeModal();${item.action}">
+      ${esc(item.label)}
+    </button>
+  `).join('');
+  modal('Medicine Actions', `
+    <p class="muted small" style="margin:0 0 12px">${esc(m.name)}${m.strength ? ` · ${esc(m.strength)}` : ''}</p>
+    <div class="row-action-options">${options}</div>
+  `);
+}
+
 function openEditMedicineModal(id) {
   const m = findInventoryItem(id);
   if (!m) return toast('Medicine not found. Refresh the page.', true);
 
   const html = `
-    <form class="form" onsubmit="handleUpdateMedicine(event, '${m.id}')">
+    <form class="form inventory-form" onsubmit="handleUpdateMedicine(event, '${m.id}')">
       <div class="fgrid">
         <div class="field full">
-          <label>Medicine Name *</label>
-          <input id="me_name" required value="${esc(m.name)}">
+          <label for="me_name">Medicine Name *</label>
+          <input type="text" id="me_name" required autocomplete="off" value="${esc(m.name)}">
         </div>
         <div class="field">
-          <label>Strength</label>
-          <input id="me_strength" value="${esc(m.strength || '')}" placeholder="e.g. 500 mg">
+          <label for="me_strength">Strength</label>
+          <input type="text" id="me_strength" value="${esc(m.strength || '')}" placeholder="e.g. 500 mg">
         </div>
         <div class="field">
-          <label>Form</label>
-          <input id="me_form" list="me_form_list" value="${esc(m.form || '')}">
+          <label for="me_form">Form</label>
+          <input type="text" id="me_form" list="me_form_list" value="${esc(m.form || '')}" placeholder="e.g. Tablet or Capsule">
         </div>
         <div class="field">
-          <label>Unit</label>
-          <input id="me_unit" list="me_unit_list" value="${esc(m.unit || '')}">
+          <label for="me_unit">Stock Unit</label>
+          <input type="text" id="me_unit" list="me_unit_list" value="${esc(m.unit || '')}" placeholder="e.g. tablet, bottle, vial" oninput="updateMedicineUnitLabels(this.value)">
         </div>
         <div class="field">
-          <label>On-hand Quantity</label>
-          <input type="number" id="me_qty" min="0" step="1" value="${m.quantity}">
+          <label for="me_qty">On-hand Quantity (<span class="medicine-unit-label">${esc(m.unit)}</span>)</label>
+          <input type="number" id="me_qty" min="0" step="1" inputmode="numeric" value="${m.quantity}" aria-describedby="me_qty_hint">
+          <p class="hint" id="me_qty_hint">Set the physical quantity. Changes are recorded in stock history.</p>
         </div>
         <div class="field">
-          <label>Reorder Alert Level</label>
-          <input type="number" id="me_reorder" min="0" step="1" value="${m.reorder_level}">
+          <label for="me_reorder">Reorder Alert Level (<span class="medicine-unit-label">${esc(m.unit)}</span>)</label>
+          <input type="number" id="me_reorder" min="0" step="1" inputmode="numeric" value="${m.reorder_level}" aria-describedby="me_reorder_hint">
+          <p class="hint" id="me_reorder_hint">Show a low-stock alert at or below this quantity.</p>
         </div>
         <div class="field full">
-          <label>Notes</label>
-          <input id="me_notes" value="${esc(m.notes || '')}">
+          <label for="me_notes">Notes</label>
+          <textarea id="me_notes" rows="3" maxlength="1000" placeholder="Storage instructions, brand, or remarks">${esc(m.notes || '')}</textarea>
         </div>
       </div>
-      <p class="muted small" style="margin-top:8px">Changing the quantity here records a stock adjustment in the history.</p>
       <div class="actions" style="margin-top:16px">
         <button type="button" class="btn" onclick="closeModal()">Cancel</button>
         <button type="submit" class="btn pri">Save Changes</button>
@@ -1883,6 +1915,11 @@ function openEditMedicineModal(id) {
     <datalist id="me_unit_list">${['tablet','capsule','bottle','tube','vial','sachet','mL','dose','box','jar'].map(u => `<option value="${u}">`).join('')}</datalist>
   `;
   modal('Edit Medicine', html, '', true);
+}
+
+function updateMedicineUnitLabels(unit) {
+  const label = unit.trim() || 'units';
+  document.querySelectorAll('.medicine-unit-label').forEach(el => { el.textContent = label; });
 }
 
 async function handleUpdateMedicine(e, id) {
@@ -1910,16 +1947,20 @@ function openRestockModal(id) {
   const m = findInventoryItem(id);
   if (!m) return toast('Medicine not found. Refresh the page.', true);
   const html = `
-    <form class="form" onsubmit="handleRestock(event, '${m.id}')">
-      <p style="margin-top:0"><b>${esc(m.name)}</b> ${m.strength ? esc(m.strength) : ''} — currently <b>${m.quantity} ${esc(m.unit)}</b> on hand.</p>
+    <form class="form inventory-form" onsubmit="handleRestock(event, '${m.id}')">
+      <div class="inventory-context">
+        <b>${esc(m.name)}</b>${m.strength ? ` <span class="muted">${esc(m.strength)}</span>` : ''}
+        <div class="small muted" style="margin-top:4px">Current balance: <b>${m.quantity} ${esc(m.unit)}</b></div>
+      </div>
       <div class="fgrid">
         <div class="field">
-          <label>Quantity Received *</label>
-          <input type="number" id="rs_qty" min="1" step="1" value="1" required>
+          <label for="rs_qty">Quantity Received (${esc(m.unit)}) *</label>
+          <input type="number" id="rs_qty" min="1" step="1" inputmode="numeric" value="1" required aria-describedby="rs_qty_hint">
+          <p class="hint" id="rs_qty_hint">Enter a whole number greater than zero.</p>
         </div>
-        <div class="field">
-          <label>Note</label>
-          <input id="rs_note" placeholder="e.g. Delivery from supplier">
+        <div class="field full">
+          <label for="rs_note">Delivery Note (Optional)</label>
+          <textarea id="rs_note" rows="3" maxlength="500" placeholder="Supplier, invoice, or delivery details"></textarea>
         </div>
       </div>
       <div class="actions" style="margin-top:16px">
@@ -1950,19 +1991,22 @@ function openAdjustModal(id) {
   const m = findInventoryItem(id);
   if (!m) return toast('Medicine not found. Refresh the page.', true);
   const html = `
-    <form class="form" onsubmit="handleAdjust(event, '${m.id}')">
-      <p style="margin-top:0"><b>${esc(m.name)}</b> ${m.strength ? esc(m.strength) : ''} — system count is <b>${m.quantity} ${esc(m.unit)}</b>.</p>
+    <form class="form inventory-form" onsubmit="handleAdjust(event, '${m.id}')">
+      <div class="inventory-context">
+        <b>${esc(m.name)}</b>${m.strength ? ` <span class="muted">${esc(m.strength)}</span>` : ''}
+        <div class="small muted" style="margin-top:4px">System balance: <b>${m.quantity} ${esc(m.unit)}</b></div>
+      </div>
       <div class="fgrid">
         <div class="field">
-          <label>Actual Counted Quantity *</label>
-          <input type="number" id="adj_qty" min="0" step="1" value="${m.quantity}" required>
+          <label for="adj_qty">Actual Counted Quantity (${esc(m.unit)}) *</label>
+          <input type="number" id="adj_qty" min="0" step="1" inputmode="numeric" value="${m.quantity}" required aria-describedby="adj_qty_hint">
+          <p class="hint" id="adj_qty_hint">Enter the physical count, including zero if empty.</p>
         </div>
-        <div class="field">
-          <label>Reason</label>
-          <input id="adj_note" placeholder="e.g. Physical count, expired units removed">
+        <div class="field full">
+          <label for="adj_note">Adjustment Reason (Optional)</label>
+          <textarea id="adj_note" rows="3" maxlength="500" placeholder="e.g. Physical count, expired units removed"></textarea>
         </div>
       </div>
-      <p class="muted small" style="margin-top:8px">This replaces the system count and is logged as an adjustment.</p>
       <div class="actions" style="margin-top:16px">
         <button type="button" class="btn" onclick="closeModal()">Cancel</button>
         <button type="submit" class="btn pri">Save Count</button>
@@ -2056,7 +2100,7 @@ async function viewVisits() {
         <p>Visits recorded at ${esc(STATE.user.campus_name)} for students and personnel &bull; Live operational tracking.</p>
       </div>
       <div class="actions">
-        <button class="btn" style="border-color:var(--bad);color:var(--bad);font-weight:700" onclick="openRecordVisitModal(null, 'Emergency Walk-in')">🚨 Log Emergency Walk-in</button>
+        <button class="btn emergency-action" onclick="openEmergencyWalkinModal()">${iconLabel('alert', 'Log Emergency Walk-in')}</button>
         <button class="btn pri" onclick="openRecordVisitModal()">+ Record New Visit</button>
       </div>
     </div>
@@ -2065,19 +2109,19 @@ async function viewVisits() {
     <div class="grid g4" style="margin-bottom:16px">
       <button type="button" class="stat ${currentTab === 'all' ? 'selected' : ''}" aria-pressed="${currentTab === 'all'}" onclick="setVisitsTab('all')">
         <b>${allVisits.length}</b>
-        <span>📋 Total Visits Logged</span>
+        ${iconLabel('list', 'Total Visits Logged')}
       </button>
       <button type="button" class="stat ${currentTab === 'student' ? 'selected' : ''}" aria-pressed="${currentTab === 'student'}" onclick="setVisitsTab('student')">
         <b>${studentVisits.length}</b>
-        <span>🎓 Student Visits</span>
+        ${iconLabel('student', 'Student Visits')}
       </button>
       <button type="button" class="stat ${currentTab === 'personnel' ? 'selected' : ''}" aria-pressed="${currentTab === 'personnel'}" onclick="setVisitsTab('personnel')">
         <b>${personnelVisits.length}</b>
-        <span>👔 Personnel Visits</span>
+        ${iconLabel('briefcase', 'Personnel Visits')}
       </button>
       <button type="button" class="stat ${emergencyVisits.length ? 'alert' : ''} ${currentTab === 'emergency' ? 'selected' : ''}" aria-pressed="${currentTab === 'emergency'}" onclick="setVisitsTab('emergency')">
         <b>${emergencyVisits.length}</b>
-        <span>🚨 Emergency Walk-ins</span>
+        ${iconLabel('alert', 'Emergency Walk-ins')}
       </button>
     </div>
 
@@ -2091,9 +2135,9 @@ async function viewVisits() {
         <label>Arrival Source</label>
         <select class="in" id="v_src_filter" onchange="handleVisitsSourceFilter(this.value)" ${currentTab === 'emergency' ? 'disabled' : ''}>
           <option value="all" ${sourceFilter === 'all' ? 'selected' : ''}>All Arrival Sources</option>
-          <option value="Emergency Walk-in" ${sourceFilter === 'Emergency Walk-in' ? 'selected' : ''}>🚨 Emergency Walk-in</option>
-          <option value="Walk-in" ${sourceFilter === 'Walk-in' ? 'selected' : ''}>🚶 Routine Walk-in</option>
-          <option value="Appointment" ${sourceFilter === 'Appointment' ? 'selected' : ''}>📅 Scheduled Appointment</option>
+          <option value="Emergency Walk-in" ${sourceFilter === 'Emergency Walk-in' ? 'selected' : ''}>Emergency Walk-in</option>
+          <option value="Walk-in" ${sourceFilter === 'Walk-in' ? 'selected' : ''}>Routine Walk-in</option>
+          <option value="Appointment" ${sourceFilter === 'Appointment' ? 'selected' : ''}>Scheduled Appointment</option>
         </select>
       </div>
     </div>
@@ -2160,13 +2204,15 @@ async function viewVisits() {
                     <span class="small visit-notes">${esc(v.notes || '-')}</span>
                     ${(v.dispensed || []).length ? `
                       <div class="visit-services" style="margin-top:5px">
-                        ${v.dispensed.map(d => `<span class="pill info">💊 ${esc(d.name)}${d.strength ? ' ' + esc(d.strength) : ''} ×${d.quantity}</span>`).join('')}
+                        ${v.dispensed.map(d => `<span class="pill info">${ic('pill')} ${esc(d.name)}${d.strength ? ' ' + esc(d.strength) : ''} ×${d.quantity}</span>`).join('')}
                       </div>
                     ` : ''}
                   </td>
                   <td>${esc(v.dentist_name)}</td>
                   <td>
-                    <button class="btn sm row-actions-trigger" onclick="openPatientRowActions('${v.patient_id}', 'visits')" aria-label="Actions for ${esc(v.patient_name)}">Actions <span aria-hidden="true">▾</span></button>
+                    ${v.patient_type === 'emergency'
+                      ? '<span class="muted small">Emergency record</span>'
+                      : `<button class="btn sm row-actions-trigger" onclick="openPatientRowActions('${v.patient_id}', 'visits')" aria-label="Actions for ${esc(v.patient_name)}">Actions <span aria-hidden="true">▾</span></button>`}
                   </td>
                 </tr>
               `;
@@ -2211,14 +2257,14 @@ async function openRecordVisitModal(preselectedPatientId = null, defaultSource =
           <label>Select Patient (Student or Personnel) *</label>
           <select class="in" id="vs_pat" required onchange="handleVisitPatientChange(this.value)">
             <option value="">Select Patient...</option>
-            <optgroup label="🎓 Students">
+            <optgroup label="Students">
               ${patients.filter(p => p.type === 'student').map(p => `
                 <option value="${p.id}" ${p.id === preselectedPatientId ? 'selected' : ''}>
                   ${esc(p.name)} (${esc(p.id_no)} &bull; ${esc(p.unit || 'Student')})
                 </option>
               `).join('')}
             </optgroup>
-            <optgroup label="👔 Faculty & Personnel">
+            <optgroup label="Faculty & Personnel">
               ${patients.filter(p => p.type !== 'student').map(p => `
                 <option value="${p.id}" ${p.id === preselectedPatientId ? 'selected' : ''}>
                   ${esc(p.name)} (${esc(p.id_no)} &bull; ${esc(p.unit || 'Staff')})
@@ -2236,9 +2282,8 @@ async function openRecordVisitModal(preselectedPatientId = null, defaultSource =
         <div class="field">
           <label>Arrival Source *</label>
           <select class="in" id="vs_src">
-            <option value="Walk-in" ${defaultSource === 'Walk-in' ? 'selected' : ''}>🚶 Routine Walk-in</option>
-            <option value="Emergency Walk-in" ${defaultSource === 'Emergency Walk-in' ? 'selected' : ''} style="color:red;font-weight:700">🚨 Emergency Walk-in</option>
-            <option value="Appointment" ${defaultSource === 'Appointment' ? 'selected' : ''}>📅 Scheduled Appointment</option>
+            <option value="Walk-in" ${defaultSource === 'Walk-in' ? 'selected' : ''}>Routine Walk-in</option>
+            <option value="Appointment" ${defaultSource === 'Appointment' ? 'selected' : ''}>Scheduled Appointment</option>
           </select>
         </div>
 
@@ -2252,7 +2297,7 @@ async function openRecordVisitModal(preselectedPatientId = null, defaultSource =
       </div>
 
       <!-- Core Clinical Services Checklist -->
-      <h3 style="margin:14px 0 6px;font-size:14px;color:var(--pri)">🩺 Clinical Services & Examination</h3>
+      <h3 style="margin:14px 0 6px;font-size:14px;color:var(--pri)">${iconLabel('tooth', 'Clinical Services & Examination')}</h3>
       <div class="field" style="margin-bottom:8px">
         <label style="display:flex;gap:8px;align-items:center;font-weight:600;font-size:14px">
           <input type="checkbox" id="vs_consult" checked>
@@ -2284,7 +2329,7 @@ async function openRecordVisitModal(preselectedPatientId = null, defaultSource =
       </div>
 
       <!-- Medicines dispensed to the patient -->
-      <h3 style="margin:16px 0 6px;font-size:14px;color:var(--pri)">💊 Medicines Dispensed (Optional)</h3>
+      <h3 style="margin:16px 0 6px;font-size:14px;color:var(--pri)">${iconLabel('pill', 'Medicines Dispensed (Optional)')}</h3>
       <div id="vs_dispense_list" class="dispense-list"></div>
       <div class="actions" style="margin-top:8px">
         <button type="button" class="btn sm" onclick="addDispenseRow()">+ Add Medicine</button>
@@ -2298,7 +2343,7 @@ async function openRecordVisitModal(preselectedPatientId = null, defaultSource =
       <!-- Dental Referral Sub-section (Appears when referral is checked or optional) -->
       <div id="vs_referral_section" style="margin-top:12px;padding:12px;border:1px dashed var(--line);border-radius:var(--rs);background:var(--surface2)">
         <h4 style="margin:0 0 8px;font-size:13px;display:flex;align-items:center;gap:6px">
-          <span>🔗 Issue Dental Referral (Optional)</span>
+          ${iconLabel('link', 'Issue Dental Referral (Optional)')}
         </h4>
         <div class="fgrid">
           <div class="field">
@@ -2319,11 +2364,155 @@ async function openRecordVisitModal(preselectedPatientId = null, defaultSource =
     </form>
   `;
 
-  modal(defaultSource === 'Emergency Walk-in' ? '🚨 Log Emergency Walk-in Visit' : 'Record Clinical Visit', html, true);
+  modal('Record Clinical Visit', html, '', true);
 }
 
 function handleVisitPatientChange(pid) {
   // Can be extended if needed
+}
+
+async function openEmergencyWalkinModal() {
+  const [patientsData, servicesData] = await Promise.all([
+    api('/api/patients'),
+    api('/api/setup/services').catch(() => ({ services: [] }))
+  ]);
+  const patients = patientsData.patients || [];
+  const emergencyServiceIds = new Set(['s1', 's3', 's4', 's7', 's9', 's10']);
+  const services = (servicesData.services || []).filter(s => emergencyServiceIds.has(s.id));
+
+  const html = `
+    <form class="form" onsubmit="handleSaveEmergencyWalkin(event)">
+      <div class="field">
+        <label>Patient *</label>
+        <div class="checks emergency-patient-mode">
+          <label><input type="radio" name="ew_patient_mode" value="existing" onchange="setEmergencyPatientMode(this.value)"> Existing patient</label>
+          <label><input type="radio" name="ew_patient_mode" value="new" checked onchange="setEmergencyPatientMode(this.value)"> New emergency visitor (no account)</label>
+        </div>
+      </div>
+      <div id="ew_existing_patient" class="field" hidden>
+        <label for="ew_patient_id">Select Existing Patient *</label>
+        <select class="in" id="ew_patient_id" disabled>
+          <option value="">Select Patient...</option>
+          <optgroup label="Students">
+            ${patients.filter(p => p.type === 'student').map(p => `
+              <option value="${esc(p.id)}">${esc(p.name)} (${esc(p.id_no)} &bull; ${esc(p.unit || 'Student')})</option>
+            `).join('')}
+          </optgroup>
+          <optgroup label="Faculty & Personnel">
+            ${patients.filter(p => p.type === 'personnel' || p.type === 'faculty').map(p => `
+              <option value="${esc(p.id)}">${esc(p.name)} (${esc(p.id_no)} &bull; ${esc(p.unit || 'Staff')})</option>
+            `).join('')}
+          </optgroup>
+        </select>
+      </div>
+      <div id="ew_new_patient" class="fgrid">
+        <div class="field">
+          <label for="ew_patient_name">Patient Name *</label>
+          <input type="text" id="ew_patient_name" maxlength="200" required>
+        </div>
+        <div class="field">
+          <label for="ew_patient_phone">Contact Number (Optional)</label>
+          <input type="tel" id="ew_patient_phone" maxlength="50">
+        </div>
+      </div>
+      <div class="fgrid">
+        <div class="field">
+          <label for="ew_date">Visit Date *</label>
+          <input type="date" id="ew_date" value="${new Date().toISOString().slice(0, 10)}" required>
+        </div>
+        <div class="field">
+          <label for="ew_reason">Emergency / Chief Complaint *</label>
+          <input type="text" id="ew_reason" maxlength="1000" placeholder="e.g. severe toothache, dental trauma" required>
+        </div>
+      </div>
+      <div class="field">
+        <span class="lbl">Emergency Services Performed</span>
+        <div class="checks" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:6px">
+          ${services.map(s => `
+            <label style="display:flex;gap:6px;align-items:center">
+              <input type="checkbox" name="ew_services" value="${esc(s.id)}">
+              <span>${esc(s.name)}</span>
+            </label>
+          `).join('')}
+        </div>
+      </div>
+      <div class="fgrid">
+        <div class="field">
+          <label for="ew_teeth">Treated Tooth Numbers (FDI, if applicable)</label>
+          <input type="text" id="ew_teeth" maxlength="200" placeholder="e.g. 16, 36">
+        </div>
+        <div class="field">
+          <label for="ew_notes">Clinical Notes / Treatment</label>
+          <input type="text" id="ew_notes" maxlength="2000" placeholder="Findings and treatment provided">
+        </div>
+      </div>
+      <h3 style="margin:14px 0 6px;font-size:14px;color:var(--pri)">Dental Referral (Optional)</h3>
+      <div class="fgrid">
+        <div class="field">
+          <label for="ew_ref_to">Referred To</label>
+          <input type="text" id="ew_ref_to" maxlength="200" placeholder="Hospital or specialist">
+        </div>
+        <div class="field">
+          <label for="ew_ref_reason">Referral Reason</label>
+          <input type="text" id="ew_ref_reason" maxlength="1000">
+        </div>
+      </div>
+      <div class="actions" style="margin-top:16px">
+        <button type="button" class="btn" onclick="closeModal()">Cancel</button>
+        <button type="submit" class="btn pri">Save Emergency Visit</button>
+      </div>
+    </form>
+  `;
+  modal('Log Emergency Walk-in Visit', html, '', true);
+}
+
+function setEmergencyPatientMode(mode) {
+  const isNew = mode === 'new';
+  const existingPanel = document.getElementById('ew_existing_patient');
+  const newPanel = document.getElementById('ew_new_patient');
+  const existingSelect = document.getElementById('ew_patient_id');
+  const newName = document.getElementById('ew_patient_name');
+  if (!existingPanel || !newPanel || !existingSelect || !newName) return;
+  existingPanel.hidden = isNew;
+  newPanel.hidden = !isNew;
+  existingSelect.disabled = isNew;
+  existingSelect.required = !isNew;
+  newName.disabled = !isNew;
+  newName.required = isNew;
+  document.getElementById('ew_patient_phone').disabled = !isNew;
+}
+
+async function handleSaveEmergencyWalkin(e) {
+  e.preventDefault();
+  const patientMode = document.querySelector('input[name="ew_patient_mode"]:checked').value;
+  const referralTo = val('ew_ref_to').trim();
+  const referralReason = val('ew_ref_reason').trim();
+  if (Boolean(referralTo) !== Boolean(referralReason)) {
+    toast('Enter both the referral destination and reason, or leave both blank.', true);
+    return;
+  }
+  const payload = {
+    patient_mode: patientMode,
+    patient_id: patientMode === 'existing' ? val('ew_patient_id') : null,
+    new_patient: patientMode === 'new'
+      ? { name: val('ew_patient_name').trim(), phone: val('ew_patient_phone').trim() }
+      : null,
+    date: val('ew_date'),
+    emergency_reason: val('ew_reason').trim(),
+    services: checked('ew_services'),
+    teeth: val('ew_teeth').trim(),
+    notes: val('ew_notes').trim(),
+    referral_to: referralTo,
+    referral_reason: referralReason
+  };
+  try {
+    await api('/api/emergency-walkins', { method: 'POST', body: JSON.stringify(payload) });
+    toast('Emergency walk-in recorded successfully.');
+    closeModal();
+    render();
+  } catch (err) {
+    toast(err.message || 'Failed to record emergency walk-in', true);
+  }
 }
 
 function toggleServiceSubfields(checkbox, sid) {
@@ -2783,17 +2972,17 @@ async function viewReports() {
     <h2 class="analytics-section-heading">Services Distribution Pie Graphs</h2>
     <div class="pie-grid">
       <div class="pie-card">
-        <h3>📊 All Services Rendered</h3>
+        <h3>${iconLabel('chart', 'All Services Rendered')}</h3>
         <p class="sub">Total service distribution for ${ymLabel(m)}</p>
         ${renderPieChartSvg(allSlices)}
       </div>
       <div class="pie-card">
-        <h3>🎓 Student Services Breakdown</h3>
+        <h3>${iconLabel('student', 'Student Services Breakdown')}</h3>
         <p class="sub">Services rendered to university students</p>
         ${renderPieChartSvg(studentSlices)}
       </div>
       <div class="pie-card">
-        <h3>👔 Personnel Services Breakdown</h3>
+        <h3>${iconLabel('briefcase', 'Personnel Services Breakdown')}</h3>
         <p class="sub">Services rendered to faculty & staff personnel</p>
         ${renderPieChartSvg(personnelSlices)}
       </div>
@@ -2850,7 +3039,7 @@ async function viewReports() {
               <td>Scheduled Appointments</td>
               ${campusIds.map(cid => `<td>${reports[cid].appointment_visits || 0}</td>`).join('')}
             </tr>
-            <tr class="grp"><td colspan="${campusIds.length + 1}">Patient Demographics (Student vs Personnel)</td></tr>
+            <tr class="grp"><td colspan="${campusIds.length + 1}">Patient Demographics</td></tr>
             <tr>
               <td><b>Unique Patients Served</b></td>
               ${campusIds.map(cid => `<td><b>${reports[cid].patients_served || 0}</b></td>`).join('')}
@@ -2874,6 +3063,10 @@ async function viewReports() {
             <tr>
               <td><b>Personnel Served</b></td>
               ${campusIds.map(cid => `<td><span class="pill personnel">${reports[cid].by_type ? reports[cid].by_type.personnel : 0}</span></td>`).join('')}
+            </tr>
+            <tr>
+              <td><b>Emergency Visitors Served</b></td>
+              ${campusIds.map(cid => `<td><span class="pill emergency">${(reports[cid].by_type && reports[cid].by_type.emergency) || 0}</span></td>`).join('')}
             </tr>
           </tbody>
         </table>
@@ -2917,12 +3110,11 @@ async function viewStaffHome() {
         <p>${esc(STATE.user.campus_name)} &bull; Real-time operations overview for ${fmtDate(todayStr, true)}.</p>
       </div>
       <div class="actions">
-        <button class="btn" style="border-color:var(--bad);color:var(--bad);font-weight:700" onclick="openRecordVisitModal(null, 'Emergency Walk-in')">🚨 Log Emergency Walk-in</button>
-        <button class="btn pri" onclick="go('appointments')">View All Requests (${pending.length})</button>
+        <button class="btn emergency-action" onclick="openEmergencyWalkinModal()">${iconLabel('alert', 'Log Emergency Walk-in')}</button>
       </div>
     </div>
 
-    <div class="grid g4">
+    <div class="grid g3">
       <button class="stat ${pending.length ? 'alert' : ''}" onclick="go('appointments')">
         <b>${pending.length}</b>
         <span>Pending Management Approval</span>
@@ -2941,46 +3133,12 @@ async function viewStaffHome() {
     <div class="pie-card dashboard-service-card">
       <div class="pie-card-header">
         <div>
-          <h3>📊 Monthly Services Distribution (${ymLabel(curMonth)})</h3>
+          <h3>${iconLabel('chart', `Monthly Services Distribution (${ymLabel(curMonth)})`)}</h3>
           <p class="sub">Live breakdown of clinical services rendered at ${esc(STATE.user.campus_name)}</p>
         </div>
         <button class="btn sm" onclick="go('reports')">View Detailed Reports & Graphs &rarr;</button>
       </div>
       ${renderPieChartSvg(monthSlices, { size: 170 })}
-    </div>
-
-    <div class="grid g2 dashboard-followups">
-      <div class="card">
-        <h2>Requests Waiting for Management Approval</h2>
-        ${pending.length ? pending.slice(0, 5).map(a => `
-          <div class="item">
-            <div>
-              <div class="t">${esc(a.patient_name)} ${typePill(a.patient_type)}</div>
-              <div class="s">${fmtDate(a.date, true)} at ${fmtTime(a.time)} &bull; ${esc(a.reason || 'Checkup')}</div>
-            </div>
-            <div class="actions">
-              <button class="btn sm pri" onclick="handleApproveAppt('${a.id}')">Approve</button>
-              <button class="btn sm danger" onclick="openDeclineModal('${a.id}')">Decline</button>
-            </div>
-          </div>
-        `).join('') : '<div class="empty">No pending requests waiting for approval.</div>'}
-      </div>
-
-      <div class="card">
-        <h2>Today's Scheduled Patients</h2>
-        ${todayAppts.length ? todayAppts.map(a => `
-          <div class="item">
-            <div>
-              <div class="t">${esc(a.patient_name)} ${typePill(a.patient_type)}</div>
-              <div class="s">${fmtTime(a.time)} &bull; ${esc(a.reason || 'Checkup')}</div>
-            </div>
-            <div class="actions">
-              <button class="btn sm" onclick="openPatientChart('${a.patient_id}')">Open Chart</button>
-              <button class="btn sm pri" onclick="openRecordVisitModal('${a.patient_id}', 'Appointment')">Start Visit</button>
-            </div>
-          </div>
-        `).join('') : '<div class="empty">No approved appointments scheduled for today.</div>'}
-      </div>
     </div>
   `;
 }
@@ -3019,7 +3177,7 @@ async function viewDentistHome() {
         <p>${esc(STATE.user.campus_name)} &bull; Dr. ${esc(STATE.user.name.replace(/^Dr\.\s*/, ''))} &bull; ${fmtDate(todayStr, true)}</p>
       </div>
       <div class="actions">
-        <button class="btn" style="border-color:var(--bad);color:var(--bad);font-weight:700" onclick="openRecordVisitModal(null, 'Emergency Walk-in')">🚨 Log Emergency Walk-in</button>
+        <button class="btn emergency-action" onclick="openEmergencyWalkinModal()">${iconLabel('alert', 'Log Emergency Walk-in')}</button>
         <button class="btn pri" onclick="openRecordVisitModal()">Record Clinical Visit</button>
       </div>
     </div>
@@ -3047,7 +3205,7 @@ async function viewDentistHome() {
     <div class="pie-card dashboard-service-card">
       <div class="pie-card-header">
         <div>
-          <h3>📊 Monthly Services Distribution (${ymLabel(curMonth)})</h3>
+          <h3>${iconLabel('chart', `Monthly Services Distribution (${ymLabel(curMonth)})`)}</h3>
           <p class="sub">Breakdown of services performed at ${esc(STATE.user.campus_name)}</p>
         </div>
         <button class="btn sm" onclick="go('reports')">View Detailed Reports & Graphs &rarr;</button>
@@ -3055,36 +3213,6 @@ async function viewDentistHome() {
       ${renderPieChartSvg(monthSlices, { size: 170 })}
     </div>
 
-    <div class="grid g2 dashboard-followups">
-      <div class="card">
-        <h2>Today's Patients</h2>
-        ${today.length ? today.map(a => `
-          <div class="item">
-            <div>
-              <div class="t">${esc(a.patient_name)} ${typePill(a.patient_type)}</div>
-              <div class="s">${fmtTime(a.time)} &bull; ${esc(a.reason || 'Consultation')}</div>
-            </div>
-            <div class="actions">
-              <button class="btn sm" onclick="openPatientChart('${a.patient_id}')">Chart</button>
-              <button class="btn sm pri" onclick="openRecordVisitModal('${a.patient_id}', 'Appointment')">Record Visit</button>
-            </div>
-          </div>
-        `).join('') : '<div class="empty">No approved appointments scheduled today.</div>'}
-      </div>
-
-      <div class="card">
-        <h2>Histories Updated by Patients</h2>
-        ${unreviewed.length ? unreviewed.map(p => `
-          <div class="item">
-            <div>
-              <div class="t">${esc(p.name)} ${typePill(p.type)}</div>
-              <div class="s">Patient questionnaire modified &bull; Review required</div>
-            </div>
-            <button class="btn sm pri" onclick="openPatientChart('${p.id}', 'history')">Review</button>
-          </div>
-        `).join('') : '<div class="empty">All patient histories are reviewed.</div>'}
-      </div>
-    </div>
   `;
 }
 
@@ -3127,8 +3255,8 @@ async function viewStaffAppointments() {
         <label>Filter by Patient Category</label>
         <select class="in" onchange="setTab('staff_appts_cat', this.value)">
           <option value="all" ${catFilter === 'all' ? 'selected' : ''}>All Categories (${appts.length})</option>
-          <option value="student" ${catFilter === 'student' ? 'selected' : ''}>🎓 Students Only (${studentAppts.length})</option>
-          <option value="personnel" ${catFilter === 'personnel' ? 'selected' : ''}>👔 Personnel & Faculty (${personnelAppts.length})</option>
+          <option value="student" ${catFilter === 'student' ? 'selected' : ''}>Students Only (${studentAppts.length})</option>
+          <option value="personnel" ${catFilter === 'personnel' ? 'selected' : ''}>Personnel & Faculty (${personnelAppts.length})</option>
         </select>
       </div>
     </div>
@@ -3136,16 +3264,16 @@ async function viewStaffAppointments() {
     <!-- Management Approval Tabs -->
     <div class="tabs">
       <button class="${tab === 'requests' ? 'on' : ''}" onclick="setTab('staff_appts','requests')">
-        ⏳ Pending Management Approval (${pending.length})
+        ${iconLabel('clock', `Pending Management Approval (${pending.length})`)}
       </button>
       <button class="${tab === 'approved' ? 'on' : ''}" onclick="setTab('staff_appts','approved')">
-        ✅ Approved Schedule (${approved.length})
+        ${iconLabel('check', `Approved Schedule (${approved.length})`)}
       </button>
       <button class="${tab === 'declined' ? 'on' : ''}" onclick="setTab('staff_appts','declined')">
-        ❌ Declined & Cancelled (${declinedOrCancelled.length})
+        ${iconLabel('close', `Declined & Cancelled (${declinedOrCancelled.length})`)}
       </button>
       <button class="${tab === 'all' ? 'on' : ''}" onclick="setTab('staff_appts','all')">
-        📋 All Bookings (${baseList.length})
+        ${iconLabel('list', `All Bookings (${baseList.length})`)}
       </button>
     </div>
 
@@ -3736,10 +3864,10 @@ function openNewPatientModal() {
     <form class="form" onsubmit="handleNewPatientSubmit(event)">
       <div class="cat-switch">
         <button type="button" id="btn_np_student" class="active" onclick="setNewPatCategory('student')">
-          <span>🎓 Student Record</span>
+          ${iconLabel('student', 'Student Record')}
         </button>
         <button type="button" id="btn_np_personnel" onclick="setNewPatCategory('personnel')">
-          <span>👔 Personnel / Faculty Record</span>
+          ${iconLabel('briefcase', 'Personnel / Faculty Record')}
         </button>
       </div>
 
@@ -3788,7 +3916,7 @@ function openNewPatientModal() {
       </div>
 
       <!-- Patient Dental & Medical History Section -->
-      <h3 style="margin:16px 0 8px;font-size:14px;color:var(--pri)">🩺 Initial Medical & Dental History</h3>
+      <h3 style="margin:16px 0 8px;font-size:14px;color:var(--pri)">${iconLabel('medical', 'Initial Medical & Dental History')}</h3>
       <div class="fgrid">
         <div class="field full">
           <label>Known Allergies (e.g. Penicillin, NSAIDs, Aspirin, Latex, None) *</label>
@@ -3827,7 +3955,7 @@ function openNewPatientModal() {
       </div>
     </form>
   `;
-  modal('Manual Input Patient Record', html, true);
+  modal('Manual Input Patient Record', html, '', true);
 }
 
 async function handleNewPatientSubmit(e) {
@@ -3890,6 +4018,7 @@ async function render() {
 
   // Unauthenticated -> Show Login or Registration screen
   if (!STATE.token || !STATE.user) {
+    lastRenderedViewKey = null;
     appEl.innerHTML = renderAuth();
     return;
   }
@@ -3898,6 +4027,8 @@ async function render() {
   const u = STATE.user;
   const navItems = navFor(u);
   const curRoute = STATE.route;
+  const currentViewKey = `${u.role}:${curRoute}`;
+  const viewTransition = lastRenderedViewKey === currentViewKey ? '' : ' view-enter';
 
   const navHtml = navItems.map(item => {
     if (item.grp) return `<div class="navgrp">${item.grp}</div>`;
@@ -3982,10 +4113,11 @@ async function render() {
           ${themeToggleMarkup()}
         </header>
 
-        <main class="view${curRoute === 'visits' ? ' visits-page' : ''}" id="main_view">${viewHtml}</main>
+        <main class="view${curRoute === 'visits' ? ' visits-page' : ''}${viewTransition}" id="main_view">${viewHtml}</main>
       </div>
     </div>
   `;
+  lastRenderedViewKey = currentViewKey;
 
   if (searchFocus) {
     const searchInput = document.getElementById(searchFocus.id);

@@ -316,8 +316,29 @@ async function runTests() {
     assert.strictEqual(verifyNewPat.data.history.allergies, 'Aspirin');
     console.log('   ✓ Manual input and editing of patient details verified');
 
-    // 15. Test Emergency Walk-in Visit with Referral
-    console.log('15. Testing emergency walk-in visit recording with dental referral...');
+    // 15. Test a new accountless emergency visitor and a referral for an existing patient
+    console.log('15. Testing the dedicated emergency walk-in workflow...');
+    const newEmergencyRes = await request('POST', '/api/emergency-walkins', {
+      patient_mode: 'new',
+      new_patient: { name: 'Emergency Visitor Test', phone: '09170000000' },
+      date: '2026-09-20',
+      emergency_reason: 'Severe toothache',
+      services: ['s1', 's3'],
+      teeth: '47',
+      notes: 'Emergency extraction completed.'
+    }, dentistToken);
+    assert.strictEqual(newEmergencyRes.status, 201);
+    assert(newEmergencyRes.data.id, 'Emergency visit ID must be returned');
+    assert(newEmergencyRes.data.new_patient, 'New emergency visitor should be identified in response');
+    const emergencyVisitorId = newEmergencyRes.data.patient_id;
+    const emergencyPatient = db.prepare('SELECT * FROM patients WHERE id = ?;').get(emergencyVisitorId);
+    assert.strictEqual(emergencyPatient.type, 'emergency');
+    assert.strictEqual(db.prepare('SELECT COUNT(*) AS count FROM users WHERE patient_id = ?;').get(emergencyVisitorId).count, 0,
+      'Emergency visitors must not receive an account');
+    const patientDirectory = await request('GET', '/api/patients', null, staffToken);
+    assert(!patientDirectory.data.patients.some(p => p.id === emergencyVisitorId),
+      'Emergency-only visitors must not appear in the registered patient directory');
+
     const emergencyVisitRes = await request('POST', '/api/visits', {
       patient_id: newPatId,
       date: '2026-09-21',
@@ -329,13 +350,38 @@ async function runTests() {
       referral_to: 'City Hospital Maxillofacial Department',
       referral_reason: 'Post-extraction dry socket prevention check'
     }, dentistToken);
-    assert.strictEqual(emergencyVisitRes.status, 201);
-    assert(emergencyVisitRes.data.id, 'Visit ID must be returned');
-    assert(emergencyVisitRes.data.referral_id, 'Referral ID should be created');
+    assert.strictEqual(emergencyVisitRes.status, 400, 'Emergency visits must use the dedicated endpoint');
+
+    const existingEmergencyRes = await request('POST', '/api/emergency-walkins', {
+      patient_mode: 'existing',
+      patient_id: newPatId,
+      date: '2026-09-21',
+      emergency_reason: 'Severe dental pain',
+      services: ['s1', 's3'],
+      teeth: '47',
+      notes: 'Extraction completed.',
+      referral_to: 'City Hospital Maxillofacial Department',
+      referral_reason: 'Post-extraction follow-up'
+    }, dentistToken);
+    assert.strictEqual(existingEmergencyRes.status, 201);
+    assert(existingEmergencyRes.data.id, 'Visit ID must be returned');
+    assert(existingEmergencyRes.data.referral_id, 'Referral ID should be created');
+
+    const emergencyVisitResId = existingEmergencyRes.data.id;
 
     const visitsList = await request('GET', `/api/visits?source=Emergency Walk-in`, null, staffToken);
     assert.strictEqual(visitsList.status, 200);
-    assert(visitsList.data.visits.some(v => v.id === emergencyVisitRes.data.id), 'Emergency walk-in visit should be logged');
+    const newVisitorVisit = visitsList.data.visits.find(v => v.id === newEmergencyRes.data.id);
+    assert(newVisitorVisit, 'New emergency visitor visit should be logged');
+    assert.strictEqual(newVisitorVisit.patient_name, 'Emergency Visitor Test');
+    assert.strictEqual(newVisitorVisit.patient_type, 'emergency');
+    assert(newVisitorVisit.notes.includes('Severe toothache'), 'Emergency complaint should be retained in visit notes');
+    assert(visitsList.data.visits.some(v => v.id === emergencyVisitResId), 'Existing patient emergency visit should be logged');
+
+    const emergencyReport = await request('GET', '/api/reports/monthly?month=2026-09', null, staffToken);
+    assert.strictEqual(emergencyReport.status, 200);
+    assert(emergencyReport.data.reports.main.by_type.emergency >= 1,
+      'Emergency-only visitors should be reflected in patient demographics');
     console.log('   ✓ Emergency walk-in visit and dental referral verified');
 
     // 16. Test Management Appointment Approval Workflow

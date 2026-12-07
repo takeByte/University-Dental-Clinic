@@ -74,7 +74,7 @@ a:hover{text-decoration:underline}
 .nav{display:flex;flex-direction:column;gap:2px}
 .nav button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;padding:9px 10px;border-radius:9px;cursor:pointer;color:var(--ink);font-weight:500;transition:background-color .16s ease,color .16s ease,box-shadow .16s ease}
 .nav button svg{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;color:var(--muted)}
-.nav button:hover{background:var(--surface2)}
+.nav button:hover{background:var(--role-accent-soft,var(--surface2));color:var(--role-accent,var(--ink))}
 .nav button.on{background:var(--pri-soft);color:var(--pri);font-weight:600}
 .nav button.on svg{color:var(--pri)}
 .app.role-staff{--role-accent:var(--pri);--role-accent-soft:var(--pri-soft)}
@@ -124,20 +124,28 @@ a:hover{text-decoration:underline}
 .stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;display:flex;flex-direction:column;gap:2px;text-align:left;width:100%;box-shadow:var(--shadow)}
 button.stat{cursor:pointer}
 button.stat{cursor:pointer;transition:border-color .18s ease,background-color .18s ease,box-shadow .18s ease,transform .18s ease}
-button.stat:hover,button.stat.selected{border-color:var(--pri)}
-button.stat.selected{background:var(--pri-soft);color:var(--pri);box-shadow:0 0 0 1px var(--pri)}
+button.stat:hover,button.stat.selected{border-color:var(--role-accent,var(--pri))}
+button.stat:hover:not(.selected){background:var(--role-accent-soft,var(--pri-soft))}
+button.stat.selected{background:var(--role-accent-soft,var(--pri-soft));color:var(--role-accent,var(--pri));box-shadow:0 0 0 1px var(--role-accent,var(--pri))}
 button.stat.selected span{color:inherit}
 .stat b{font-family:var(--f-head);font-size:28px;line-height:1.1}
 .stat span{color:var(--muted);font-size:13px}
 .stat.alert b{color:var(--bad)}
+.icon-label{display:inline-flex;align-items:center;gap:7px;min-width:0}
+.icon-label svg,.pill svg{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pill svg{width:14px;height:14px}
+.stat .icon-label{font-size:13px;color:var(--muted)}
+.btn .icon-label{gap:7px}
 
 /* Buttons */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:8px;border:1px solid var(--line);background:var(--surface);padding:8px 14px;cursor:pointer;font-weight:600;font-size:14px;line-height:1.2;color:var(--ink);transition:background-color .16s ease,border-color .16s ease,color .16s ease,box-shadow .16s ease,transform .16s ease}
-.btn:hover{border-color:var(--pri);color:var(--pri)}
+.btn:not(:disabled):hover{border-color:var(--role-accent,var(--pri));background:var(--role-accent-soft,var(--pri-soft));color:var(--role-accent,var(--pri))}
 .btn.pri{background:var(--pri);color:var(--pri-ink);border-color:var(--pri)}
 .btn.pri:hover{background:var(--pri-h);color:var(--pri-ink)}
 .btn.danger{color:var(--bad);border-color:var(--bad)}
 .btn.danger:hover{background:var(--bad-soft)}
+.btn.emergency-action{border-color:var(--bad);color:var(--bad)}
+.btn.emergency-action:hover{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
 .btn.sm{padding:5px 10px;font-size:13px}
 .logout-btn svg{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
 .btn[disabled]{opacity:.5;cursor:not-allowed}
@@ -170,7 +178,7 @@ th{background:var(--surface2);font-weight:600;font-size:13px;white-space:nowrap;
 tr:last-child td{border-bottom:0}
 tr.click{cursor:pointer}
 tr.click td{transition:background-color .15s ease}
-tr.click:hover td{background:var(--surface2)}
+tr.click:hover td{background:var(--role-accent-soft,var(--surface2))}
 td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 tr.grp td{background:var(--surface2);font-weight:600}
 .metrics-card{margin-top:16px;padding:16px}
@@ -234,7 +242,7 @@ tr.grp td{background:var(--surface2);font-weight:600}
 /* Tabs */
 .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:16px;overflow-x:auto}
 .tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:9px 14px;cursor:pointer;font-weight:600;color:var(--muted);white-space:nowrap;transition:color .16s ease,border-color .16s ease,background-color .16s ease}
-.tabs button:hover{color:var(--ink)}
+.tabs button:hover{color:var(--role-accent,var(--pri));background:var(--role-accent-soft,var(--pri-soft));border-bottom-color:var(--role-accent,var(--pri))}
 .tabs button.on{color:var(--pri);border-bottom-color:var(--pri)}
 
 /* Forms */
@@ -246,13 +254,19 @@ tr.grp td{background:var(--surface2);font-weight:600}
 .field .err{font-size:12px;color:var(--bad);margin-top:3px}
 input[type=text],input[type=email],input[type=password],input[type=tel],input[type=date],input[type=month],input[type=number],select.in,textarea,input[type=file]{width:100%;border:1px solid var(--line);background:var(--surface);border-radius:var(--rs);padding:9px 12px;color:var(--ink)}
 input[type=text],input[type=email],input[type=password],input[type=tel],input[type=date],input[type=month],input[type=number],select.in,textarea,input[type=file]{transition:border-color .16s ease,box-shadow .16s ease,background-color .16s ease}
-input:focus,select.in:focus,textarea:focus{border-color:var(--pri);outline:0;box-shadow:0 0 0 3px var(--pri-soft)}
+input:focus,select.in:focus,textarea:focus{border-color:var(--role-accent,var(--pri));outline:0;box-shadow:0 0 0 3px var(--role-accent-soft,var(--pri-soft))}
+input:not([type=checkbox]):not([type=radio]):not([type=file]):not(:disabled):hover,select.in:not(:disabled):hover,textarea:not(:disabled):hover{border-color:var(--role-accent,var(--pri))}
 .field label{transition:color .16s ease}
 .field:focus-within label{color:var(--pri)}
 textarea{min-height:78px;resize:vertical}
 .checks{display:flex;flex-wrap:wrap;gap:8px}
 .checks label{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:99px;padding:5px 12px;cursor:pointer;font-weight:500;font-size:14px;margin:0;background:var(--surface)}
 .checks label:has(input:checked){background:var(--pri-soft);border-color:var(--pri);color:var(--pri)}
+.checks label:hover{background:var(--role-accent-soft,var(--surface2));border-color:var(--role-accent,var(--pri))}
+.checks label:has(input:checked):hover{background:var(--role-accent-soft,var(--pri-soft));color:var(--role-accent,var(--pri))}
+.emergency-patient-mode{gap:10px}
+.emergency-patient-mode label{min-height:36px;line-height:1.2}
+.emergency-patient-mode input[type=radio]{flex:0 0 auto;margin:0;align-self:center}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface)}
 .seg button{border:0;background:none;padding:8px 14px;cursor:pointer;font-weight:600;color:var(--muted)}
 .seg button.on{background:var(--pri);color:var(--pri-ink)}
@@ -266,6 +280,9 @@ textarea{min-height:78px;resize:vertical}
 .dispense-list{display:flex;flex-direction:column;gap:8px}
 .dispense-row{display:grid;grid-template-columns:minmax(0,1fr) 92px minmax(70px,auto) auto;gap:8px;align-items:center;padding:8px;border:1px solid var(--line);border-radius:var(--rs);background:var(--surface2)}
 .dispense-row .dp_hint{white-space:nowrap}
+.inventory-context{padding:12px 14px;border:1px solid var(--line);border-radius:var(--rs);background:var(--surface2)}
+.inventory-form input[type=number]{font-variant-numeric:tabular-nums}
+.inventory-form textarea{min-height:84px}
 @media(max-width:640px){
   .dispense-row{grid-template-columns:minmax(0,1fr) 80px}
   .dispense-row .dp_hint{display:none}
@@ -336,6 +353,8 @@ textarea{min-height:78px;resize:vertical}
   @keyframes tin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
   .mback{animation:overlay-in .16s ease-out}
   .modal{animation:modal-in .2s cubic-bezier(.2,.8,.2,1)}
+  .view-enter{animation:view-enter .22s ease-out both}
+  @keyframes view-enter{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
   .btn:not(:disabled):hover{transform:translateY(-1px);box-shadow:0 3px 10px rgba(0,0,0,.12)}
   .btn:not(:disabled):active{transform:translateY(0) scale(.98);box-shadow:none}
   button.stat:hover:not(.selected){transform:translateY(-2px);box-shadow:var(--shadow)}

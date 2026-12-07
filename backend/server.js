@@ -239,7 +239,7 @@ app.get('/api/patients', authenticate, (req, res) => {
     SELECT p.*, h.allergies, h.conditions, h.reviewed as history_reviewed
     FROM patients p
     LEFT JOIN dental_histories h ON p.id = h.patient_id
-    WHERE 1=1
+    WHERE p.type != 'emergency'
   `;
   const params = [];
 
@@ -1073,10 +1073,142 @@ app.get('/api/visits', authenticate, (req, res) => {
   res.json({ visits });
 });
 
+// POST /api/emergency-walkins (Dentist and Staff record an emergency visit)
+app.post('/api/emergency-walkins', authenticate, requireRole('dentist', 'staff'), (req, res) => {
+  const {
+    patient_mode, patient_id, new_patient, date, emergency_reason, services,
+    teeth, notes, referral_to, referral_reason
+  } = req.body;
+  const visitDate = date || todayStr();
+  const complaint = typeof emergency_reason === 'string' ? emergency_reason.trim() : '';
+  const referralTo = typeof referral_to === 'string' ? referral_to.trim() : '';
+  const referralReason = typeof referral_reason === 'string' ? referral_reason.trim() : '';
+  const allowedServices = new Set(['s1', 's3', 's4', 's7', 's9', 's10']);
+  const parsedVisitDate = new Date(`${visitDate}T00:00:00.000Z`);
+
+  if (!['existing', 'new'].includes(patient_mode)) {
+    return res.status(400).json({ error: 'Choose an existing patient or enter a new emergency visitor' });
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(visitDate) || Number.isNaN(parsedVisitDate.getTime()) || parsedVisitDate.toISOString().slice(0, 10) !== visitDate) {
+    return res.status(400).json({ error: 'Enter a valid visit date' });
+  }
+  if (!complaint || complaint.length > 1000) {
+    return res.status(400).json({ error: 'Enter an emergency complaint of at most 1000 characters' });
+  }
+  if (typeof teeth === 'string' && teeth.length > 200) {
+    return res.status(400).json({ error: 'Treated tooth numbers must be at most 200 characters' });
+  }
+  if (typeof notes === 'string' && notes.length > 2000) {
+    return res.status(400).json({ error: 'Clinical notes must be at most 2000 characters' });
+  }
+  if (Boolean(referralTo) !== Boolean(referralReason)) {
+    return res.status(400).json({ error: 'Provide both the referral destination and reason, or leave both blank' });
+  }
+  if (referralTo.length > 200 || referralReason.length > 1000) {
+    return res.status(400).json({ error: 'Referral destination or reason is too long' });
+  }
+  if (!Array.isArray(services) || services.some(serviceId => !allowedServices.has(serviceId))) {
+    return res.status(400).json({ error: 'Choose only services available for emergency visits' });
+  }
+
+  let patient = null;
+  if (patient_mode === 'existing') {
+    if (!patient_id) return res.status(400).json({ error: 'Select an existing patient' });
+    patient = db.prepare("SELECT * FROM patients WHERE id = ? AND type != 'emergency';").get(patient_id);
+    if (!patient) return res.status(404).json({ error: 'Existing patient not found' });
+    if (patient.campus_id !== req.user.campus_id) {
+      return res.status(403).json({ error: 'Patient belongs to another campus' });
+    }
+  } else {
+    const name = new_patient && typeof new_patient.name === 'string' ? new_patient.name.trim() : '';
+    const phone = new_patient && typeof new_patient.phone === 'string' ? new_patient.phone.trim() : '';
+    if (!name || name.length > 200) {
+      return res.status(400).json({ error: 'Enter a patient name of at most 200 characters' });
+    }
+    if (phone.length > 50) {
+      return res.status(400).json({ error: 'Contact number must be at most 50 characters' });
+    }
+    patient = {
+      id: nid('p'),
+      name,
+      phone,
+      id_no: null
+    };
+  }
+
+  for (const serviceId of services) {
+    const service = db.prepare('SELECT id FROM services WHERE id = ? AND active = 1;').get(serviceId);
+    if (!service) return res.status(400).json({ error: 'One of the selected emergency services is no longer available' });
+  }
+
+  const visitId = nid('v');
+  if (patient_mode === 'new') patient.id_no = `EMG-${patient.id}`;
+  let transactionOpen = false;
+  try {
+    db.exec('BEGIN TRANSACTION;');
+    transactionOpen = true;
+    if (patient_mode === 'new') {
+      db.prepare(`
+        INSERT INTO patients (id, name, type, campus_id, sex, birth, id_no, unit, level, email, phone, proof_name, registered_at)
+        VALUES (?, ?, 'emergency', ?, '', '', ?, '', '', '', ?, NULL, ?);
+      `).run(patient.id, patient.name, req.user.campus_id, patient.id_no, patient.phone, visitDate);
+    }
+
+    db.prepare(`
+      INSERT INTO visits (id, patient_id, campus_id, date, source, consult, services_json, teeth, notes, dentist_name, created_at)
+      VALUES (?, ?, ?, ?, 'Emergency Walk-in', ?, ?, ?, ?, ?, ?);
+    `).run(
+      visitId,
+      patient.id,
+      req.user.campus_id,
+      visitDate,
+      services.includes('s9') ? 1 : 0,
+      JSON.stringify(services),
+      typeof teeth === 'string' ? teeth.trim() : '',
+      `Emergency complaint: ${complaint}${notes ? `\n${String(notes).trim()}` : ''}`,
+      req.user.role === 'dentist' ? req.user.name : 'Attending Dentist',
+      nowStr()
+    );
+
+    let referralId = null;
+    if (referralTo && referralReason) {
+      referralId = nid('rf');
+      db.prepare(`
+        INSERT INTO referrals (id, patient_id, visit_id, campus_id, referred_to, reason, created_by, status, dates_json)
+        VALUES (?, ?, ?, ?, ?, ?, ?, 'Referred', ?);
+      `).run(
+        referralId,
+        patient.id,
+        visitId,
+        req.user.campus_id,
+        referralTo,
+        referralReason,
+        req.user.name,
+        JSON.stringify({ Referred: visitDate })
+      );
+    }
+    db.exec('COMMIT;');
+    transactionOpen = false;
+    res.status(201).json({
+      message: 'Emergency walk-in recorded successfully',
+      id: visitId,
+      patient_id: patient.id,
+      referral_id: referralId,
+      new_patient: patient_mode === 'new'
+    });
+  } catch (err) {
+    if (transactionOpen) db.exec('ROLLBACK;');
+    res.status(500).json({ error: 'Failed to record emergency walk-in: ' + err.message });
+  }
+});
+
 // POST /api/visits (Dentist and Staff record visit)
 app.post('/api/visits', authenticate, requireRole('dentist', 'staff'), (req, res) => {
   const { patient_id, date, source, consult, services, teeth, notes, appointment_id, referral_to, referral_reason, dentist_name, medicines } = req.body;
   if (!patient_id) return res.status(400).json({ error: 'Patient is required' });
+  if (source === 'Emergency Walk-in') {
+    return res.status(400).json({ error: 'Use the dedicated emergency walk-in form to record emergency visits' });
+  }
 
   const id = nid('v');
   const visitDate = date || todayStr();
@@ -1351,18 +1483,19 @@ app.get('/api/reports/monthly', authenticate, requireRole('staff', 'dentist'), (
     let consultations = 0, exams = 0, extractions = 0, procedures = 0;
     let emergencyWalkins = 0, routineWalkins = 0, apptVisits = 0;
     const patientIds = new Set();
-    const byType = { student: 0, faculty: 0, personnel: 0 };
+    const byType = { student: 0, faculty: 0, personnel: 0, emergency: 0 };
     let firstTime = 0, returning = 0;
 
     const servicesByType = {
       student: { consultations: 0, exams: 0, extractions: 0, procedures: 0, referrals: 0, total: 0 },
       personnel: { consultations: 0, exams: 0, extractions: 0, procedures: 0, referrals: 0, total: 0 },
+      emergency: { consultations: 0, exams: 0, extractions: 0, procedures: 0, referrals: 0, total: 0 },
       all: { consultations: 0, exams: 0, extractions: 0, procedures: 0, referrals: 0, total: 0 }
     };
 
     for (const v of visits) {
       const p = db.prepare('SELECT type FROM patients WHERE id = ?;').get(v.patient_id);
-      const cat = (p && p.type === 'student') ? 'student' : 'personnel';
+      const cat = p && p.type === 'emergency' ? 'emergency' : (p && p.type === 'student') ? 'student' : 'personnel';
 
       if (v.source === 'Emergency Walk-in') emergencyWalkins++;
       else if (v.source === 'Appointment') apptVisits++;
@@ -1419,7 +1552,7 @@ app.get('/api/reports/monthly', authenticate, requireRole('staff', 'dentist'), (
 
     let totalReferrals = monthReferrals.length;
     for (const r of monthReferrals) {
-      const cat = (r.patient_type === 'student') ? 'student' : 'personnel';
+      const cat = r.patient_type === 'emergency' ? 'emergency' : (r.patient_type === 'student') ? 'student' : 'personnel';
       // Only increment if not already counted via services
       if (servicesByType[cat].referrals === 0) {
         servicesByType[cat].referrals++;

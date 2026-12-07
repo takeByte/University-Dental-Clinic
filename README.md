@@ -142,6 +142,7 @@ All seeded demo accounts use the default password: **`password123`**
 
 ### 3. Clinical Visits Log & Core Services
 * **Clinical Visits Log** (`/visits`): Tracks all dental clinic visits with tabs for **All Visits**, **Student Visits**, **Personnel Visits**, and **Emergency Walk-ins**.
+* **Dedicated Emergency Intake**: Emergency walk-ins use a separate short form to select an existing patient or record a new visitor without creating a login account. Emergency-only visitor records stay out of the regular patient directory but remain linked to their emergency visit, optional referral, and monthly reports.
 * **Core Services**:
   * **Consultation**: Direct consultation logging with clinical notes.
   * **Oral Examination**: Examination linked to the interactive 32-tooth adult chart.
