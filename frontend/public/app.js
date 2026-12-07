@@ -56,6 +56,12 @@ function toggleTheme() {
 }
 
 function getApiBase() {
+  // Any deployed (non-local) host is served by Express itself, so use relative paths
+  const host = window.location.hostname;
+  const isLocal = host === 'localhost' || host === '127.0.0.1' || host === '';
+  if (/^https?:$/.test(window.location.protocol) && !isLocal) {
+    return '';
+  }
   // If served directly from Express on port 3000, use relative paths
   if (window.location.protocol === 'http:' && (
     window.location.port === '3000' ||
