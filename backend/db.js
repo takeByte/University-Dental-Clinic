@@ -372,7 +372,7 @@ function seedDatabase() {
     { id: 's9', name: 'Dental consultation', category: 'Consultation', active: 1, description: 'General dental consultation, diagnosis, and oral evaluation.' },
     { id: 's10', name: 'Dental referral', category: 'Referral', active: 1, description: 'Clinical referral to external specialist, hospital, or tertiary dental facility.' }
   ];
-  const stmtService = db.prepare('INSERT INTO services (id, name, category, active, description) VALUES (?, ?, ?, ?, ?);');
+  const stmtService = db.prepare('INSERT OR IGNORE INTO services (id, name, category, active, description) VALUES (?, ?, ?, ?, ?);');
   for (const s of services) stmtService.run(s.id, s.name, s.category, s.active, s.description);
 
   // 4. Staff & Dentist Users
